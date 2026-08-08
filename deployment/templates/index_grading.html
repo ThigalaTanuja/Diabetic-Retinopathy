@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RetinaAI - Analysis Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .bg-noise {
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Scanning Animation */
+        @keyframes scan {
+            0% {
+                transform: translateY(-100%);
+            }
+
+            100% {
+                transform: translateY(100%);
+            }
+        }
+
+        .animate-scan {
+            animation: scan 3s linear infinite;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #000;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+
+<body
+    class="bg-black text-white h-screen w-screen overflow-hidden flex items-center justify-center selection:bg-purple-500 selection:text-white">
+
+    <!-- Ambient Background -->
+    <div class="fixed inset-0 z-0 pointer-events-none">
+        <div class="absolute -right-20 -top-20 h-96 w-96 rounded-full bg-purple-600/20 blur-[100px]"></div>
+        <div class="absolute -left-20 -bottom-20 h-96 w-96 rounded-full bg-blue-600/20 blur-[100px]"></div>
+        <div class="absolute inset-0 bg-noise opacity-20"></div>
+    </div>
+
+    <!-- Main App Window -->
+    <main
+        class="relative z-10 w-full max-w-[1400px] h-[90vh] bg-black border border-white/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden m-4">
+
+        <!-- Window Header (Mac Style) -->
+        <header
+            class="h-10 bg-white/5 border-b border-white/10 flex items-center justify-between px-4 shrink-0 backdrop-blur-md">
+            <!-- Window Controls -->
+            <div class="flex items-center gap-2">
+                <div class="flex space-x-1.5 group">
+                    <div class="w-3 h-3 rounded-full bg-[#FF5F56] border border-[#E0443E] shadow-inner"></div>
+                    <div class="w-3 h-3 rounded-full bg-[#FFBD2E] border border-[#DEA123] shadow-inner"></div>
+                    <div class="w-3 h-3 rounded-full bg-[#27C93F] border border-[#1AAB29] shadow-inner"></div>
+                </div>
+            </div>
+
+            <!-- Title/Status -->
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 border border-white/5">
+                    <div class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></div>
+                    <span
+                        class="text-[10px] font-mono text-green-400 font-bold uppercase tracking-wider">Connected</span>
+                    <span
+                        class="text-[10px] font-mono text-gray-500 border-l border-white/10 pl-2">retina-ai-v2.0.prod</span>
+                </div>
+            </div>
+
+            <!-- Spacer for balance -->
+            <div class="w-10"></div>
+        </header>
+
+        <!-- App Body -->
+        <div class="flex flex-1 overflow-hidden">
+
+            <!-- Sidebar -->
+            <nav class="w-16 border-r border-white/10 bg-white/5 flex flex-col items-center py-6 gap-6 shrink-0">
+                <a href="/"
+                    class="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-400 hover:bg-purple-500 hover:text-white transition-all group">
+                    <i class="fas fa-home text-sm group-hover:scale-110 transition-transform"></i>
+                </a>
+
+                <div class="w-8 h-px bg-white/10"></div>
+
+                <button
+                    class="w-10 h-10 rounded-xl bg-white/10 text-white shadow-[0_0_15px_rgba(255,255,255,0.1)] flex items-center justify-center transition-all relative">
+                    <i class="fas fa-microscope text-sm"></i>
+                    <div class="absolute -right-1 w-1 h-4 bg-purple-500 rounded-l-full"></div>
+                </button>
+
+                <button
+                    class="w-10 h-10 rounded-xl hover:bg-white/5 text-gray-500 hover:text-gray-300 flex items-center justify-center transition-all">
+                    <i class="fas fa-history text-sm"></i>
+                </button>
+            </nav>
+
+            <!-- Main Workspace -->
+            <div class="flex-1 grid grid-cols-12 bg-black">
+
+                <!-- Center: Viewport (8 cols) -->
+                <div class="col-span-8 p-6 flex flex-col border-r border-white/10 relative">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="font-bold text-gray-200 flex items-center gap-2">
+                            <i class="fas fa-expand text-gray-500 text-xs"></i>
+                            Fundus Scan Analysis
+                        </h2>
+                        <div
+                            class="px-2 py-1 rounded bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-mono">
+                            Live Inference
+                        </div>
+                    </div>
+
+                    <!-- Viewport Container -->
+                    <div
+                        class="flex-1 rounded-xl border border-white/10 bg-[#0A0A0A] relative overflow-hidden group shadow-inner flex flex-col justify-center items-center">
+
+                        <!-- Grid Overlay -->
+                        <div class="absolute inset-0 opacity-20 pointer-events-none"
+                            style="background-image: linear-gradient(#333 1px, transparent 1px), linear-gradient(90deg, #333 1px, transparent 1px); background-size: 40px 40px;">
+                        </div>
+
+                        <!-- STATE: EMPTY / UPLOAD -->
+                        <div id="uploadState" class="text-center p-10 z-10 transition-all duration-300">
+                            <input type="file" id="fileInput" accept="image/*" class="hidden">
+                            <label for="fileInput" class="group cursor-pointer">
+                                <div
+                                    class="w-24 h-24 rounded-full bg-white/5 border border-white/10 flex items-center justify-center mx-auto mb-6 group-hover:scale-110 group-hover:border-purple-500/50 group-hover:bg-purple-500/10 transition-all duration-300">
+                                    <i
+                                        class="fas fa-cloud-upload-alt text-4xl text-gray-400 group-hover:text-purple-400"></i>
+                                </div>
+                                <h3 class="text-2xl font-bold text-white mb-2">Upload Scan</h3>
+                                <p class="text-gray-500 text-sm mb-6">Drop fundus image or click to browse</p>
+                                <div id="fileName" class="h-6 text-purple-400 font-mono text-xs mb-4"></div>
+                                <div class="text-xs text-gray-500 mb-4">
+                                    <i class="fas fa-bolt text-purple-400"></i> EfficientNet-B4 • 83% Accuracy • ~5s
+                                </div>
+                            </label>
+
+                            <button id="analyzeBtn" disabled
+                                class="px-8 py-3 rounded-lg bg-white text-black font-bold text-sm tracking-wide uppercase disabled:opacity-30 disabled:cursor-not-allowed hover:scale-105 active:scale-95 transition-all">
+                                Initialize Analysis
+                            </button>
+                        </div>
+
+                        <!-- STATE: LOADING -->
+                        <div id="loadingState"
+                            class="hidden absolute inset-0 z-20 flex-col items-center justify-center bg-black/80 backdrop-blur-sm">
+                            <div class="w-64 h-1 bg-gray-800 rounded-full overflow-hidden mb-4">
+                                <div class="h-full bg-purple-500 animate-[width_2s_ease-in-out_infinite]"
+                                    style="width: 50%"></div>
+                            </div>
+                            <div class="font-mono text-purple-400 text-sm animate-pulse">Running Segmentation
+                                Pipeline...</div>
+                        </div>
+
+                        <!-- STATE: RESULT IMAGE -->
+                        <div id="resultState"
+                            class="hidden absolute inset-0 z-10 bg-black flex items-center justify-center">
+                            <!-- Scan Line (Overlay) -->
+                            <div
+                                class="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-transparent via-purple-500/10 to-transparent animate-scan pointer-events-none z-20">
+                            </div>
+
+                            <img id="resultImage" class="max-w-full max-h-full object-contain" alt="Analyzed Result">
+
+                            <!-- Image Controls -->
+                            <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-30">
+                                <button onclick="reset()"
+                                    class="p-2 rounded bg-black/50 hover:bg-white/10 border border-white/10 text-white/70 hover:text-white backdrop-blur-md transition-colors"
+                                    title="Reset">
+                                    <i class="fas fa-redo"></i> New Scan
+                                </button>
+                                <button
+                                    class="p-2 rounded bg-black/50 hover:bg-white/10 border border-white/10 text-white/70 hover:text-white backdrop-blur-md transition-colors"
+                                    title="Zoom">
+                                    <i class="fas fa-search-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Error Toast -->
+                        <div id="errorToast"
+                            class="hidden absolute top-6 bg-red-500/10 border border-red-500 text-red-400 px-4 py-3 rounded-lg backdrop-blur-md z-50 text-sm font-mono">
+                            <i class="fas fa-exclamation-triangle mr-2"></i> <span id="errorText">Error</span>
+                        </div>
+
+                    </div>
+
+                    <!-- Bottom Info -->
+                    <div class="mt-4 flex justify-between items-center text-[10px] text-gray-600 font-mono uppercase">
+                        <div>Input: 512x512px • RGB</div>
+                        <div>Model: U-Net (ResNet34) + XGBoost</div>
+                    </div>
+                </div>
+
+                <!-- Right: Analysis Panel (4 cols) -->
+                <div class="col-span-4 p-6 bg-[#050505] flex flex-col gap-6 overflow-y-auto">
+
+                    <!-- Diagnosis Card -->
+                    <div
+                        class="p-6 rounded-xl bg-gradient-to-b from-white/10 to-white/5 border border-white/10 shadow-lg relative overflow-hidden">
+                        <div class="absolute top-0 right-0 p-4 opacity-10">
+                            <i class="fas fa-heartbeat text-6xl text-white"></i>
+                        </div>
+
+                        <div class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Diagnosis</div>
+                        <h2 id="diagnosisTitle" class="text-2xl font-bold text-white mb-3">Awaiting Scan</h2>
+
+                        <div class="flex items-center gap-2">
+                            <div id="gradeBadge"
+                                class="px-3 py-1 rounded bg-gray-800 text-gray-400 text-xs font-bold font-mono border border-gray-700">
+                                GRADE -
+                            </div>
+                            <div id="severityBadge"
+                                class="px-3 py-1 rounded bg-gray-800 text-gray-400 text-xs font-bold font-mono border border-gray-700">
+                                WAITING
+                            </div>
+                        </div>
+
+                        <div id="confidenceBar" class="mt-4 pt-4 border-t border-white/10 opacity-50">
+                            <div class="flex justify-between text-xs mb-1 text-gray-400">
+                                <span>Confidence</span>
+                                <span id="confText">0%</span>
+                            </div>
+                            <div class="h-1 bg-black/50 rounded-full overflow-hidden">
+                                <div id="confFill" class="h-full bg-white w-0 transition-all duration-1000"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Clinical Findings -->
+                    <div class="flex-1 rounded-xl border border-white/10 bg-white/5 p-6 flex flex-col">
+                        <div
+                            class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-4 flex justify-between">
+                            Clinical Assessment
+                            <i class="fas fa-clipboard-check"></i>
+                        </div>
+
+                        <div id="clinicalText" class="text-sm text-gray-400 leading-relaxed mb-6">
+                            Upload a fundus image to generate a clinical assessment and recommendation.
+                        </div>
+
+                        <!-- Lesion Stats -->
+                        <div class="mt-auto space-y-4">
+                            <div class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Lesion Detection
+                            </div>
+
+                            <!-- Overall Lesion Coverage (GradCAM) -->
+                            <div>
+                                <div class="flex justify-between text-xs mb-1">
+                                    <span class="text-gray-300">Overall Lesion Coverage</span>
+                                    <span id="stat_lesion_coverage" class="font-mono text-gray-500">0.0%</span>
+                                </div>
+                                <div class="h-1.5 w-full bg-black/50 rounded-full overflow-hidden">
+                                    <div id="stat_lesion_bar" class="h-full bg-gradient-to-r from-red-500 to-orange-500 w-0 transition-all duration-1000">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Regional Distribution -->
+                            <div class="mt-3">
+                                <div class="text-xs text-gray-400 mb-2">Regional Distribution</div>
+                                <div class="space-y-1.5">
+                                    <!-- Superior Nasal -->
+                                    <div>
+                                        <div class="flex justify-between text-xs mb-0.5">
+                                            <span class="text-gray-400">Superior Nasal</span>
+                                            <span id="stat_sn_val" class="font-mono text-gray-600 text-xs">0%</span>
+                                        </div>
+                                        <div class="h-1 w-full bg-black/30 rounded-full overflow-hidden">
+                                            <div id="stat_sn_bar" class="h-full bg-blue-400 w-0 transition-all duration-1000"></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Superior Temporal -->
+                                    <div>
+                                        <div class="flex justify-between text-xs mb-0.5">
+                                            <span class="text-gray-400">Superior Temporal</span>
+                                            <span id="stat_st_val" class="font-mono text-gray-600 text-xs">0%</span>
+                                        </div>
+                                        <div class="h-1 w-full bg-black/30 rounded-full overflow-hidden">
+                                            <div id="stat_st_bar" class="h-full bg-cyan-400 w-0 transition-all duration-1000"></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Inferior Nasal -->
+                                    <div>
+                                        <div class="flex justify-between text-xs mb-0.5">
+                                            <span class="text-gray-400">Inferior Nasal</span>
+                                            <span id="stat_in_val" class="font-mono text-gray-600 text-xs">0%</span>
+                                        </div>
+                                        <div class="h-1 w-full bg-black/30 rounded-full overflow-hidden">
+                                            <div id="stat_in_bar" class="h-full bg-purple-400 w-0 transition-all duration-1000"></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Inferior Temporal -->
+                                    <div>
+                                        <div class="flex justify-between text-xs mb-0.5">
+                                            <span class="text-gray-400">Inferior Temporal</span>
+                                            <span id="stat_it_val" class="font-mono text-gray-600 text-xs">0%</span>
+                                        </div>
+                                        <div class="h-1 w-full bg-black/30 rounded-full overflow-hidden">
+                                            <div id="stat_it_bar" class="h-full bg-pink-400 w-0 transition-all duration-1000"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Note about GradCAM -->
+                            <div class="mt-2 text-xs text-gray-600 italic">
+                                <i class="fas fa-info-circle mr-1"></i>
+                                Based on AI attention mapping (GradCAM)
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <button id="generateReportBtn" disabled
+                        class="w-full py-4 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-sm tracking-wide uppercase shadow-lg shadow-purple-900/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fas fa-file-pdf"></i> Generate Report
+                    </button>
+
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // DOM Elements
+        const fileInput = document.getElementById('fileInput');
+        const fileName = document.getElementById('fileName');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const generateReportBtn = document.getElementById('generateReportBtn');
+
+        // States
+        const uploadState = document.getElementById('uploadState');
+        const loadingState = document.getElementById('loadingState');
+        const resultState = document.getElementById('resultState');
+        const resultImage = document.getElementById('resultImage');
+        const errorToast = document.getElementById('errorToast');
+        const errorText = document.getElementById('errorText');
+
+        // Results
+        const diagnosisTitle = document.getElementById('diagnosisTitle');
+        const gradeBadge = document.getElementById('gradeBadge');
+        const severityBadge = document.getElementById('severityBadge');
+        const confText = document.getElementById('confText');
+        const confFill = document.getElementById('confFill');
+        const confidenceBar = document.getElementById('confidenceBar');
+        const clinicalText = document.getElementById('clinicalText');
+
+        // Data Store
+        let currentAnalysisData = null;  // Store data for report generation
+
+        fileInput.addEventListener('change', function (e) {
+            if (e.target.files.length > 0) {
+                const file = e.target.files[0];
+                fileName.textContent = file.name;
+                analyzeBtn.disabled = false;
+            }
+        });
+
+        // Add Report Generation Listener
+        generateReportBtn.addEventListener('click', function () {
+            if (!currentAnalysisData) return;
+            generateClinicalReport(currentAnalysisData);
+        });
+
+        analyzeBtn.addEventListener('click', async function () {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            // Transition to Loading
+            uploadState.classList.add('opacity-0'); // Fade out upload
+            setTimeout(() => {
+                uploadState.classList.add('hidden');
+                loadingState.classList.remove('hidden');
+                loadingState.classList.add('flex');
+            }, 300);
+
+            // Prepare form data
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) throw new Error('Prediction failed');
+
+                const data = await response.json();
+
+                // Store data
+                currentAnalysisData = data;
+                generateReportBtn.disabled = false;
+
+                // Simulate delay for effect if needed, but let's show results directly
+                displayResults(data);
+
+            } catch (error) {
+                showError(error.message);
+                resetStates();
+            }
+        });
+
+        function displayResults(data) {
+            // 1. Hide Loading, Show Result Image
+            loadingState.classList.add('hidden');
+            loadingState.classList.remove('flex');
+
+            resultImage.src = `data:image/png;base64,${data.visualization}`;
+            resultState.classList.remove('hidden');
+
+            const grade = data.grading.consensus;
+
+            // 2. Update Right Panel
+            // Diagnosis Title
+            if (grade.grade === 0) {
+                diagnosisTitle.textContent = "No DR Detected";
+                diagnosisTitle.classList.replace('text-white', 'text-green-400');
+            } else {
+                diagnosisTitle.textContent = "Diabetic Retinopathy";
+                diagnosisTitle.classList.replace('text-green-400', 'text-white');
+            }
+
+            // Badges
+            gradeBadge.textContent = `GRADE ${grade.grade}`;
+            severityBadge.textContent = grade.severity.toUpperCase();
+
+            // Color Logic for Badges
+            if (grade.grade >= 1) {
+                gradeBadge.className = "px-3 py-1 rounded bg-orange-500/20 text-orange-400 text-xs font-bold font-mono border border-orange-500/30";
+                severityBadge.className = "px-3 py-1 rounded bg-orange-500/20 text-orange-400 text-xs font-bold font-mono border border-orange-500/30";
+            } else {
+                gradeBadge.className = "px-3 py-1 rounded bg-green-500/20 text-green-400 text-xs font-bold font-mono border border-green-500/30";
+                severityBadge.className = "px-3 py-1 rounded bg-green-500/20 text-green-400 text-xs font-bold font-mono border border-green-500/30";
+            }
+
+            // Confidence
+            confidenceBar.classList.remove('opacity-50');
+            const confPercent = (grade.confidence * 100).toFixed(1);
+            confText.textContent = `${confPercent}%`;
+            confFill.style.width = `${confPercent}%`;
+            confFill.className = grade.grade === 0 ? "h-full bg-green-500 transition-all duration-1000" : "h-full bg-orange-500 transition-all duration-1000";
+
+            // Clinical Text
+            clinicalText.innerHTML = `
+                <strong class="text-white block mb-2">Findings:</strong> ${grade.description}
+                ${grade.recommendation ? `<br><br><strong class="text-blue-400 block mb-2">Recommendation:</strong> <span class="text-blue-100">${grade.recommendation}</span>` : ''}
+            `;
+
+            // Update Overall Lesion Coverage
+            const lesionCoverage = data.grading.lesion_coverage_pct || 0;
+            updateLesionCoverage(lesionCoverage);
+
+            // Update Regional Distribution
+            const regions = data.grading.lesion_regions || {};
+            updateRegionalDistribution(regions);
+        }
+
+        function updateLesionCoverage(coverage) {
+            const coverageEl = document.getElementById('stat_lesion_coverage');
+            const barEl = document.getElementById('stat_lesion_bar');
+            
+            const percent = Math.min(100, coverage);
+            coverageEl.textContent = `${coverage.toFixed(1)}%`;
+            
+            // Color coding based on coverage
+            if (coverage > 15) {
+                coverageEl.className = 'font-mono text-red-400 font-bold';
+            } else if (coverage > 5) {
+                coverageEl.className = 'font-mono text-orange-400';
+            } else if (coverage > 0) {
+                coverageEl.className = 'font-mono text-yellow-400';
+            } else {
+                coverageEl.className = 'font-mono text-gray-500';
+            }
+            
+            barEl.style.width = `${percent}%`;
+        }
+
+        function updateRegionalDistribution(regions) {
+            const regionMapping = {
+                'superior_nasal': 'sn',
+                'superior_temporal': 'st',
+                'inferior_nasal': 'in',
+                'inferior_temporal': 'it'
+            };
+
+            Object.keys(regionMapping).forEach(key => {
+                const code = regionMapping[key];
+                const value = regions[key] || 0;
+                const percent = (value * 100).toFixed(1);
+                
+                const valEl = document.getElementById(`stat_${code}_val`);
+                const barEl = document.getElementById(`stat_${code}_bar`);
+                
+                if (valEl && barEl) {
+                    valEl.textContent = `${percent}%`;
+                    
+                    // Color coding
+                    if (value > 0.2) {
+                        valEl.className = 'font-mono text-white text-xs font-bold';
+                    } else if (value > 0.1) {
+                        valEl.className = 'font-mono text-gray-300 text-xs';
+                    } else {
+                        valEl.className = 'font-mono text-gray-600 text-xs';
+                    }
+                    
+                    barEl.style.width = `${Math.min(100, value * 100)}%`;
+                }
+            });
+        }
+
+        function showError(msg) {
+            errorText.textContent = msg;
+            errorToast.classList.remove('hidden');
+            setTimeout(() => errorToast.classList.add('hidden'), 5000);
+        }
+
+        function reset() {
+            // Helper to reset UI for new scan
+            resultState.classList.add('hidden');
+            uploadState.classList.remove('hidden', 'opacity-0');
+            fileInput.value = '';
+            fileName.textContent = '';
+            analyzeBtn.disabled = true;
+            generateReportBtn.disabled = true; // Reset report button
+            currentAnalysisData = null; // Clear data
+
+            // Reset right panel
+            diagnosisTitle.textContent = "Awaiting Scan";
+            diagnosisTitle.className = "text-2xl font-bold text-white mb-3";
+            gradeBadge.textContent = "GRADE -";
+            gradeBadge.className = "px-3 py-1 rounded bg-gray-800 text-gray-400 text-xs font-bold font-mono border border-gray-700";
+            severityBadge.textContent = "WAITING";
+            severityBadge.className = "px-3 py-1 rounded bg-gray-800 text-gray-400 text-xs font-bold font-mono border border-gray-700";
+            confText.textContent = "0%";
+            confFill.style.width = "0%";
+            clinicalText.textContent = "Upload a fundus image to generate a clinical assessment and recommendation.";
+
+            // Reset lesion coverage and regional distribution
+            document.getElementById('stat_lesion_coverage').textContent = "0.0%";
+            document.getElementById('stat_lesion_coverage').className = "font-mono text-gray-500";
+            document.getElementById('stat_lesion_bar').style.width = "0%";
+            
+            ['sn', 'st', 'in', 'it'].forEach(code => {
+                document.getElementById(`stat_${code}_val`).textContent = "0%";
+                document.getElementById(`stat_${code}_val`).className = "font-mono text-gray-600 text-xs";
+                document.getElementById(`stat_${code}_bar`).style.width = "0%";
+            });
+        }
+
+        function generateClinicalReport(data) {
+            const grade = data.grading.consensus;
+            const date = new Date().toLocaleDateString();
+            const time = new Date().toLocaleTimeString();
+
+            const reportWindow = window.open('', '_blank');
+            const html = ` 
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Clinical Eye Exam Report - ${date}</title>
+                    <style>
+                        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 40px; color: #333; max-width: 800px; margin: 0 auto; }
+                        .header { border-bottom: 2px solid #333; padding-bottom: 20px; margin-bottom: 40px; display: flex; justify-content: space-between; align-items: center; }
+                        .logo { font-size: 24px; font-weight: bold; color: #4F46E5; }
+                        .meta { text-align: right; font-size: 14px; color: #666; }
+                        .section { margin-bottom: 30px; }
+                        .section-title { font-size: 16px; font-weight: bold; text-transform: uppercase; color: #666; border-bottom: 1px solid #eee; padding-bottom: 5px; margin-bottom: 15px; }
+                        .diagnosis-box { background: ${grade.grade > 0 ? '#FEF2F2' : '#F0FDF4'}; padding: 20px; border-radius: 8px; border: 1px solid ${grade.grade > 0 ? '#FECACA' : '#BBF7D0'}; }
+                        .grade-large { font-size: 36px; font-weight: bold; color: ${grade.grade > 0 ? '#DC2626' : '#166534'}; margin-bottom: 10px; }
+                        .severity { font-size: 18px; font-weight: bold; color: #333; }
+                        .findings { margin-top: 15px; font-size: 16px; line-height: 1.6; }
+                        .recommendation { margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(0,0,0,0.1); font-weight: bold; color: #1e40af; }
+                        .lesion-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+                        .lesion-table th, .lesion-table td { text-align: left; padding: 10px; border-bottom: 1px solid #eee; }
+                        .detected { color: #DC2626; font-weight: bold; }
+                        .normal { color: #166534; }
+                        .footer { margin-top: 50px; text-align: center; font-size: 12px; color: #999; border-top: 1px solid #eee; padding-top: 20px; }
+                        @media print { body { padding: 0; } }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <div class="logo">RetinaAI Diagnostic Report</div>
+                        <div class="meta">
+                            Date: ${date}<br>
+                            Time: ${time}<br>
+                            Ref: #${Math.floor(Math.random() * 1000000)}
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">Analysis Result</div>
+                        <div class="diagnosis-box">
+                            <div class="grade-large">Grade ${grade.grade}</div>
+                            <div class="severity">${grade.severity}</div>
+                            <div class="findings">
+                                <strong>Clinical Findings:</strong><br>
+                                ${grade.description}
+                            </div>
+                            ${grade.recommendation ? `
+                            <div class="recommendation">
+                                Recommendation: ${grade.recommendation}
+                            </div>` : ''}
+                        </div>
+                    </div>
+                    
+                    <div class="section">
+                        <div class="section-title">Lesion Segmentation Analysis</div>
+                        <table class="lesion-table">
+                            <thead>
+                                <tr>
+                                    <th>Lesion Type</th>
+                                    <th>Status</th>
+                                    <th>Area Cover</th>
+                                    <th>Local Grade</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${Object.keys(data.lesions).map(key => {
+                const l = data.lesions[key];
+                return `
+                                    <tr>
+                                        <td>${l.name}</td>
+                                        <td class="${l.detected ? 'detected' : 'normal'}">${l.detected ? 'DETECTED' : 'Not Detected'}</td>
+                                        <td>${l.area_percent.toFixed(3)}%</td>
+                                        <td>${l.predicted_grade !== undefined ? l.predicted_grade : '-'}</td>
+                                    </tr>`;
+            }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="section">
+                         <div class="section-title">Visual Evidence</div>
+                         <img src="data:image/png;base64,${data.visualization}" style="width: 100%; max-width: 600px; border-radius: 8px; border: 1px solid #eee;">
+                    </div>
+
+                    <div class="footer">
+                         Note: This analysis is generated by AI (U-Net + XGBoost) and is intended for assistant use only. 
+                         Please consult a certified ophthalmologist for final diagnosis.
+                    </div>
+                    
+                    <script>
+                        window.onload = function() { window.print(); }
+                    <\/script>
+                </body>
+                </html>
+            `;
+
+            reportWindow.document.write(html);
+            reportWindow.document.close();
+        }
+    </script>
+</body>
+
+</html>

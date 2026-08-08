@@ -1,0 +1,113 @@
+# Project Configuration
+project_name: "Diabetic Retinopathy Segmentation Analysis"
+random_seed: 42
+
+# Paths
+data:
+  segmentation_path: "data/A. Segmentation"
+  grading_path: "data/B. Disease Grading"
+  results_path: "results"
+
+# Lesion Types
+lesions:
+  - name: "MA"
+    full_name: "Microaneurysms"
+    folder: "1. Microaneurysms"
+  - name: "HEM"
+    full_name: "Haemorrhages"
+    folder: "2. Haemorrhages"
+  - name: "EX"
+    full_name: "Hard Exudates"
+    folder: "3. Hard Exudates"
+  - name: "SE"
+    full_name: "Soft Exudates"
+    folder: "4. Soft Exudates"
+
+# Image Processing
+image:
+  target_size: [512, 512]  # [height, width]
+  normalize: true
+  clahe_clip_limit: 2.0
+  clahe_tile_size: [8, 8]
+
+# Data Augmentation
+augmentation:
+  enabled: true
+  rotation_range: 15
+  horizontal_flip: true
+  vertical_flip: true
+  brightness_range: [0.8, 1.2]
+  zoom_range: [0.9, 1.1]
+
+# Data Split
+split:
+  segmentation:
+    train: 0.75
+    val: 0.15
+    test: 0.10
+  grading:
+    train: 0.80
+    val: 0.10
+    test: 0.10
+
+# UNet Model Configuration
+unet:
+  input_channels: 3
+  output_channels: 1
+  init_features: 64  # Initial number of filters
+  depth: 4
+  dropout: 0.2
+
+# Training Configuration - Segmentation
+training_segmentation:
+  batch_size: 4
+  epochs: 50
+  learning_rate: 0.0001
+  optimizer: "Adam"
+  loss: "BCEWithLogitsLoss"
+  early_stopping_patience: 10
+  reduce_lr_patience: 5
+  reduce_lr_factor: 0.5
+  min_lr: 0.000001
+
+# Training Configuration - Grading
+training_grading:
+  test_size: 0.2
+  classifiers:
+    - "LogisticRegression"
+    - "RandomForest"
+    - "XGBoost"
+  cv_folds: 5
+
+# Evaluation Metrics
+metrics:
+  segmentation:
+    - "dice_coefficient"
+    - "iou"
+    - "precision"
+    - "recall"
+    - "f1_score"
+  grading:
+    - "accuracy"
+    - "precision"
+    - "recall"
+    - "f1_score"
+    - "confusion_matrix"
+    - "auc"
+
+# Feature Extraction
+features:
+  types:
+    - "lesion_presence"
+    - "lesion_area"
+    - "lesion_count"
+    - "mean_lesion_size"
+    - "lesion_density"
+    - "spatial_distribution"
+    - "intensity_features"
+
+# Visualization
+visualization:
+  dpi: 150
+  figsize: [12, 8]
+  save_format: "png"
